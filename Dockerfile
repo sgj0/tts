@@ -1,4 +1,4 @@
-FROM docker.io/library/python:3.11-slim-bookworm
+FROM docker.io/library/python:3.11-slim-bookworm AS base
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
@@ -17,30 +17,32 @@ WORKDIR /app
 # Copy requirements first for better caching
 COPY requirements.txt .
 
-# Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 RUN pip install https://github.com/KittenML/KittenTTS/releases/download/0.1/kittentts-0.1.0-py3-none-any.whl
 
-# Copy application code
-COPY . .
-
-# Create directories for models and audio
-RUN mkdir -p models/coqui models/piper models/kokoro static/audio static/audio_cache
+CMD ["python", "app.py", "--host", "0.0.0.0", "--port", "8000"]
 
 # Expose port
 EXPOSE 8000
 
+FROM base AS dev
+
+FROM node:lts AS build-front
+
+COPY . /app
+WORKDIR /app
+
+RUN npm install && npm run build
+
+FROM base AS prod
+
+# Copy application code
+COPY . .
+COPY --from=build-front /app/static /app/static
+
+# Create directories for models and audio
+RUN mkdir -p models/coqui models/piper models/kokoro static/audio static/audio_cache
+
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
   CMD curl -f http://localhost:8000/ || exit 1
-
-# Run the application
-CMD ["python", "app.py", "--host", "0.0.0.0", "--port", "8000"]
-
-
-
-
-
-
-
-

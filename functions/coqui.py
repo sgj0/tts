@@ -7,7 +7,7 @@ from config import COQUI_DIR
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 # Initialize TTS
-tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
+# tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
 
 def save_voice_sample(file_data: bytes, filename: str):
     """Saves an audio file to the Coqui models directory."""

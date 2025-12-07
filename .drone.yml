@@ -1,0 +1,33 @@
+kind: pipeline
+type: kubernetes
+
+steps:
+    - name: build
+      image: plugins/docker
+      settings:
+          registry: registry.sgj0.net
+          username: sgj0
+          password:
+              from_secret: DOCKER_PASSWORD
+          repo: registry.sgj0.net/${DRONE_REPO_NAME}
+          target: prod
+          tags:
+              - latest
+              - "${DRONE_COMMIT_SHA:0:6}"
+      when:
+          branch:
+              - master
+
+    - name: update-chart
+      image: alpine
+      commands:
+          - apk add --no-cache yq git
+          - git clone https://github.com/sgj0/charts.git /srv/charts
+          - cd /srv/charts/${DRONE_REPO_NAME}
+          - yq e -i ".base.image.tag = \"${DRONE_COMMIT_SHA:0:6}\"" values.yaml
+          - git add .
+          - git commit -m "${DRONE_REPO_NAME} - new version ${DRONE_COMMIT_SHA:0:6}"
+          - git push origin
+      when:
+          branch:
+              - master
