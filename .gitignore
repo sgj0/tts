@@ -17,7 +17,6 @@ models/piper/*
 models/kokoro/*
 
 # Ignore audio files
-static/audio/*
 static/audio_cache/*
 
 # Ignore build dirs
@@ -33,4 +32,5 @@ users/
 static/css/style.css
 static/js/pdf.min.mjs
 static/js/pdf.worker.min.mjs
-static/ionicons
+static/js/marked.umd.js
+static/icons

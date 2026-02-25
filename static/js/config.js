@@ -10,12 +10,13 @@
  * Imports.
  */
 
-import { setBodyFont } from "./helpers.js";
+import { setBodyFont, handlePrefs } from "./helpers.js";
 
 const clearCacheButton = document.getElementById('clear-cache');
 
 document.addEventListener('DOMContentLoaded', () => {
     const accessibleFontCheckbox = document.getElementById('use-accessible-font-checkbox');
+    const accessibleFontUICheckbox = document.getElementById('accessible-font-ui-checkbox');
     const piperVoiceSelect = document.getElementById('piper-voice');
     const kokoroVoiceSelect = document.getElementById('kokoro-voice');
     const downloadBtnPiper = document.getElementById('download-btn-piper');
@@ -28,12 +29,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const googleVoiceInput = document.getElementById('google-voice');
     const GEMINI_API_KEY_STORAGE_KEY = 'geminiApiKey';
 
-    let prefs = JSON.parse(localStorage.getItem('prefs') || '{}');
+    let prefs = handlePrefs();
 
-    // Load saved API key on page load
-    if (localStorage.getItem(GEMINI_API_KEY_STORAGE_KEY)) {
-        googleVoiceInput.value = localStorage.getItem(GEMINI_API_KEY_STORAGE_KEY);
-    }
+    googleVoiceInput.value = localStorage.getItem(GEMINI_API_KEY_STORAGE_KEY) ?? null;
 
     // Save API key on input change
     googleVoiceInput.addEventListener('input', () => {
@@ -172,18 +170,27 @@ document.addEventListener('DOMContentLoaded', () => {
             chunkSizeDisplay.textContent = prefs.chunkSize;
         }
 
-        if (prefs.accessibleFontEnabled === true) {
-            accessibleFontCheckbox.checked = true;
-        }
+        prefs.accessibleFontEnabled = accessibleFontCheckbox.checked || false;
+        prefs.accessibleFontUIEnabled = accessibleFontUICheckbox.checked || false;
 
         if (prefs.accessibleFontStyle) {
             document.querySelectorAll('input[name="accessible-font-style"]').forEach((input) => {
-
                 if (input.value == prefs.accessibleFontStyle) {
                     input.checked = true;
                 }
-
             });
+        }
+
+        if (prefs.highlightColor) {
+            document.querySelectorAll(`#highlight-customization > div`).forEach(block => {
+                block.classList.remove('shadow-xl');
+            });
+
+            document.querySelector(`#highlight-customization > div.${prefs.highlightColor}`).classList.add('shadow-xl');
+        }
+
+        if (prefs.useBlackBG) {
+            document.querySelector('#pureblack-bg-toggle').checked = true;
         }
     }
 
@@ -207,7 +214,7 @@ document.addEventListener('DOMContentLoaded', () => {
         chunkSizeDisplay.textContent = chunkSizeSlider.value;
 
         prefs.chunkSize = parseInt(chunkSizeSlider.value);
-        localStorage.setItem('prefs', JSON.stringify(prefs));
+        handlePrefs(prefs);
 
     });
 
@@ -221,8 +228,16 @@ document.addEventListener('DOMContentLoaded', () => {
     accessibleFontCheckbox.addEventListener('change', () => {
 
         prefs.accessibleFontEnabled = accessibleFontCheckbox.checked;
-        localStorage.setItem('prefs', JSON.stringify(prefs));
+        handlePrefs(prefs);
+        setBodyFont(prefs);
+        populatePrefsInputs();
 
+    });
+
+    accessibleFontUICheckbox.addEventListener('change', () => {
+
+        prefs.accessibleFontUIEnabled = accessibleFontUICheckbox.checked;
+        handlePrefs(prefs);
         setBodyFont(prefs);
         populatePrefsInputs();
 
@@ -235,8 +250,7 @@ document.addEventListener('DOMContentLoaded', () => {
             prefs.accessibleFontEnabled = true;
             prefs.accessibleFontStyle = document.querySelector('input[name="accessible-font-style"]:checked')?.value || 'default'; 
             
-            localStorage.setItem('prefs', JSON.stringify(prefs));
-            
+            handlePrefs(prefs);
             setBodyFont(prefs);
 
         });
@@ -318,7 +332,39 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Initial load
+    function showNotification(message, type = 'info') {
+        const notification = document.createElement('div');
+        notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+            type === 'success' ? 'bg-green-500 text-white' :
+            type === 'error' ? 'bg-red-500 text-white' :
+            'bg-blue-500 text-white'
+        }`;
+        notification.textContent = message;
+        
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 3000);
+    }
+
+    const pureblackBgToggle = document.getElementById('pureblack-bg-toggle');
+    
+    pureblackBgToggle.addEventListener('change', (e) => {
+        prefs.useBlackBG = e.target.checked;
+        handlePrefs(prefs);
+    });
+
+    // Add events to highlight buttons
+    document.querySelectorAll("#highlight-customization button").forEach((item) => {
+        item.addEventListener('click', () => {
+            prefs.highlightColor = item.dataset.value;
+            handlePrefs(prefs);
+            populatePrefsInputs();
+        });
+    });
+
+    // Call init functions
     getPiperVoices();
     getCacheSize();
     populatePrefsInputs();
