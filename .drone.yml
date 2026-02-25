@@ -14,9 +14,9 @@ steps:
           tags:
               - latest
               - "${DRONE_COMMIT_SHA:0:6}"
-      when:
-          branch:
-              - master
+    #   when:
+    #       branch:
+    #           - master
 
     - name: update-chart
       image: alpine
@@ -28,6 +28,6 @@ steps:
           - git add .
           - git commit -m "${DRONE_REPO_NAME} - new version ${DRONE_COMMIT_SHA:0:6}"
           - git push origin
-      when:
-          branch:
-              - master
+    #   when:
+    #       branch:
+    #           - master
